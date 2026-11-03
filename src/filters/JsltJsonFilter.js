@@ -6,5 +6,5 @@ import { isTrue } from "../impl/NodeUtils.js";
 
 export class JsltJsonFilter extends JsonFilter {
   constructor(jslt) { super(); this.jslt = jslt; } // jslt: Expression
-  filter(value) { return isTrue(this.jslt.apply(value)); }
+  filter(value) { return isTrue(this.jslt.applyInput(value)); }
 }

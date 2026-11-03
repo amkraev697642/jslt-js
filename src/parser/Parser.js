@@ -10,6 +10,7 @@ import { Location } from "../impl/Location.js";
 import { ParseContext } from "../impl/ParseContext.js";
 import { ExpressionImpl } from "../impl/ExpressionImpl.js";
 import { JstlFile } from "../impl/JstlFile.js";
+import { JsltJsonFilter } from "../filters/JsltJsonFilter.js";
 
 import { LiteralExpression } from "../impl/LiteralExpression.js";
 import { VariableExpression } from "../impl/VariableExpression.js";
@@ -597,7 +598,12 @@ class Parser {
 }
 
 export function compile(source, sourceName, options = {}) {
-  const ctx = ParseContext.root(sourceName, options);
+  // Java's Parser.withObjectFilter(String): a string objectFilter is a JSLT expression that returns true for values to keep
+  const { objectFilter, ...rest } = options;
+  const filter = typeof objectFilter === "string"
+    ? new JsltJsonFilter(compile(objectFilter, "objectFilter", rest))
+    : objectFilter;
+  const ctx = ParseContext.root(sourceName, { ...rest, objectFilter: filter });
   const tokens = new Lexer(source).tokenize();
   const expr = new Parser(tokens, ctx).parseFile(false);
   expr.setGlobalModules(ctx.getFiles());

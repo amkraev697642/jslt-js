@@ -1,0 +1,132 @@
+{
+ "_comment": "Expected results of the custom functions. Same file, same name in cm-emm-springboot SB/TED/src/test/resources/s3p and jslt-js test/resources; keep identical. S3PJsltMapper (Java) and jslt-js src/extensions must both pass it.",
+ "cases": [
+  {
+   "expr": "flattened([[1,[2]],3])",
+   "expected": [
+    1,
+    [
+     2
+    ],
+    3
+   ]
+  },
+  {
+   "expr": "flattened([1,2],[3])",
+   "expected": [
+    1,
+    2,
+    3
+   ]
+  },
+  {
+   "expr": "flattened(null)",
+   "expected": []
+  },
+  {
+   "expr": "flattened([[1],[2,3]],\"x\")",
+   "expected": [
+    1,
+    2,
+    3
+   ]
+  },
+  {
+   "expr": "summed([1,\"x\",2.5])",
+   "expected": 3.5
+  },
+  {
+   "expr": "summed([0.1,0.2])",
+   "expected": 0.3
+  },
+  {
+   "expr": "summed([\"x\"])",
+   "expected": null
+  },
+  {
+   "expr": "summed(null)",
+   "expected": null
+  },
+  {
+   "expr": "money(1.005)",
+   "expected": 1.01
+  },
+  {
+   "expr": "money(-1.005)",
+   "expected": -1.01
+  },
+  {
+   "expr": "money(2)",
+   "expected": 2
+  },
+  {
+   "expr": "money(\"x\")",
+   "expected": null
+  },
+  {
+   "expr": "fullName(\"ann\", \" lee \")",
+   "expected": "LEE/ANN"
+  },
+  {
+   "expr": "fullName(null, null)",
+   "expected": null
+  },
+  {
+   "expr": "fullName(5, \"x\")",
+   "expected": "X/"
+  },
+  {
+   "expr": "enumerate([\"a\",\"b\"])",
+   "expected": [
+    {
+     "i": 0,
+     "v": "a"
+    },
+    {
+     "i": 1,
+     "v": "b"
+    }
+   ]
+  },
+  {
+   "expr": "enumerate(null)",
+   "expected": []
+  },
+  {
+   "expr": "range(3)",
+   "expected": [
+    0,
+    1,
+    2
+   ]
+  },
+  {
+   "expr": "range(0)",
+   "expected": []
+  },
+  {
+   "expr": "range(\"3\")",
+   "expected": []
+  },
+  {
+   "expr": "range(null)",
+   "expected": []
+  },
+  {
+   "expr": "base64Decode(\"aGk=\")",
+   "expected": "hi"
+  },
+  {
+   "expr": "base64Decode(\"\")",
+   "expected": null
+  },
+  {
+   "expr": "base64Decode(\"%%\")",
+   "expected": null
+  },
+  {
+   "expr": "base64Decode(7)",
+   "expected": null
+  }
+ ]
+}

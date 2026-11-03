@@ -138,18 +138,26 @@ const coreBundle = `${runtime}${chunks.join("\n")}\n`;
 const outDir = join(here, "..", "dist");
 mkdirSync(outDir, { recursive: true });
 
+// Shared by both footers: the public API object members
+const publicApi = `  compile: __index.compile,
+  fromJS: __index.fromJS,
+  toJS: __index.toJS,
+  readTree: __index.readTree,
+  JsltException: __index.JsltException,
+  Function: __index.Function,
+  JsonFilter: __index.JsonFilter,
+  DefaultJsonFilter: __index.DefaultJsonFilter,
+  TrueJsonFilter: __index.TrueJsonFilter,
+  JsltJsonFilter: __index.JsltJsonFilter,
+  extensions: __extensions.extensions,
+`;
+
 // Browser bundle — exposes globalThis.JSLT
 const browserFooter = `
 var __index = require("index.js");
 var __extensions = require("extensions/index.js");
 globalThis.JSLT = {
-  compile: __index.compile,
-  fromJS: __index.fromJS,
-  toJS: __index.toJS,
-  readTree: __index.readTree,
-  JsltException: __index.JsltException,
-  extensions: __extensions.extensions,
-};
+${publicApi}};
 })(${nodeRequireArg});
 `;
 const browserOut = join(outDir, "jslt-bundle.js");
@@ -161,13 +169,7 @@ const cjsFooter = `
 var __index = require("index.js");
 var __extensions = require("extensions/index.js");
 module.exports = {
-  compile: __index.compile,
-  fromJS: __index.fromJS,
-  toJS: __index.toJS,
-  readTree: __index.readTree,
-  JsltException: __index.JsltException,
-  extensions: __extensions.extensions,
-};
+${publicApi}};
 })(${nodeRequireArg});
 `;
 const cjsOut = join(outDir, "jslt.cjs");
