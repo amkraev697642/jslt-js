@@ -76,6 +76,21 @@ const expr = compile(source, "my-transform.jslt", {
 |--------|------|-------------|
 | `resolver` | `{ resolve(name): string }` | Loads imported modules by name |
 | `functions` | `Function[]` | Custom/extension functions to register |
+| `objectFilter` | `JsonFilter` or `string` | Which object values are kept in output objects. Default drops `null`, `{}` and `[]`. A string is a JSLT expression returning `true` for values to keep, as in Java's `Parser.withObjectFilter(String)` |
+
+#### Object key filter
+
+By default, object keys whose value is `null`, `{}` or `[]` are omitted from the output. To change that, pass `objectFilter`:
+
+```js
+import { compile, TrueJsonFilter } from "jslt-js";
+
+compile(source, name, { objectFilter: new TrueJsonFilter() });   // keep every key
+compile(source, name, { objectFilter: "true" });                 // same, as a JSLT expression
+compile(source, name, { objectFilter: ". != null" });            // drop only nulls
+```
+
+`DefaultJsonFilter`, `TrueJsonFilter`, `JsltJsonFilter` (wraps a compiled expression) and the `JsonFilter` base class are exported.
 
 ### `expr.applyInput(inputNode)`
 
@@ -131,7 +146,22 @@ const myFn = {
 const expr = compile(`. | greet(.name)`, "t.jslt", { functions: [myFn] });
 ```
 
-A built-in extension pack (`money`, `fullName`, `enumerate`) ships with the library:
+An opt-in extension pack ships with the library. None of these are stock JSLT functions, and none reuses a built-in name (stock `flatten()` recurses and takes one argument, stock `sum()` throws on a non-number, so the pack's versions are `flattened()` and `summed()`):
+
+| Function | Result |
+|----------|--------|
+| `flattened(a, b, ...)` | the array arguments concatenated, one level deep; non-arrays skipped |
+| `summed(array)` | sum of the numeric elements; `null` if not an array or none are numbers |
+| `enumerate(array)` | `[{i, v}, ...]` |
+| `range(n)` | `[0, 1, ..., n-1]`; empty for a missing, non-number or non-positive `n` |
+| `money(x)` | `x` rounded half-up to 2 decimals; `null` for a non-number |
+| `fullName(first, last)` | `"LAST/FIRST"` upper-cased from the trimmed strings; `null` if both are empty |
+| `base64Decode(s)` | UTF-8 text from Base64; `null` for a blank or invalid input |
+| `distinct(array)` | the elements without repeats (JSON equality), first occurrence kept; `[]` for a non-array |
+| `minOf(array)` / `maxOf(array)` | smallest / largest element, nulls ignored; all numbers or all strings, else `null` (stock `min()`/`max()` take exactly two arguments) |
+
+They mirror the custom functions of a Java host and are checked against the same `test/resources/function-parity.json`.
+
 
 ```js
 import { extensions } from "jslt-js/extensions";
