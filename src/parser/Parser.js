@@ -27,6 +27,7 @@ import { LetExpression } from "../impl/LetExpression.js";
 import { FunctionExpression } from "../impl/FunctionExpression.js";
 import { MacroExpression } from "../impl/MacroExpression.js";
 import { FunctionDeclaration } from "../impl/FunctionDeclaration.js";
+import { CoverageNode } from "../impl/CoverageNode.js";
 
 import { PlusOperator } from "../impl/PlusOperator.js";
 import { MinusOperator } from "../impl/MinusOperator.js";
@@ -72,6 +73,27 @@ class Parser {
 
   locOf(token) { return new Location(this.ctx.getSource(), token.line, token.column); }
   loc() { return this.locOf(this.peek()); }
+
+  // coverage: the range from token `start` to the last consumed token
+  covered(expr, start, wrap) {
+    const coverageListener = this.ctx.getCoverageListener();
+    if (coverageListener == null) return expr;
+    const last = this.tokens[this.pos - 1];
+    return wrap(expr, coverageListener, this.locOf(start), last.line, last.column + last.image.length - 1);
+  }
+
+  position(expr, start) { return this.covered(expr, start, CoverageNode.position); }
+
+  // an expression whose truth value decides what happens next
+  condition(expr, start, kind) {
+    return this.covered(expr, start, (e, c, loc, l, col) => CoverageNode.condition(e, c, kind, loc, l, col));
+  }
+
+  // the test of an if, or a for-filter
+  parseCondition(kind) {
+    const start = this.peek();
+    return this.condition(this.parseExpr(), start, kind);
+  }
 
   // ===== top-level structure: Start() / Module() =====
 
@@ -130,6 +152,8 @@ class Parser {
       this.ctx.getFiles(), this.ctx.getPreparationContext(), this.ctx.getObjectFilter(),
     );
     childCtx.setParent(this.ctx);
+    childCtx.coverageListener = this.ctx.getCoverageListener();
+    childCtx.coverageListener?.imported?.(this.ctx.getSource(), source);
 
     const expr = new Parser(new Lexer(text).tokenize(), childCtx).parseFile(true);
     return new JstlFile(prefix, source, expr);
@@ -190,6 +214,11 @@ class Parser {
 
   // Expr(): OrExpr() (PipeOperator() OrExpr())*  -- left-fold
   parseExpr() {
+    const start = this.peek();
+    return this.position(this.parseExprPlain(), start);
+  }
+
+  parseExprPlain() {
     let root = this.parseOrExpr();
     while (this.check("PIPE")) {
       const loc = this.loc();
@@ -201,8 +230,10 @@ class Parser {
 
   // OrExpr(): AndExpr() (<OR> OrExpr())?  -- right-associative (recurses into OrExpr, not AndExpr)
   parseOrExpr() {
-    const first = this.parseAndExpr();
+    const start = this.peek();
+    let first = this.parseAndExpr();
     if (!this.check("OR")) return first;
+    first = this.condition(first, start, "or");
     const loc = this.loc();
     this.advance();
     return new OrOperator(first, this.parseOrExpr(), loc);
@@ -210,8 +241,10 @@ class Parser {
 
   // AndExpr(): ComparativeExpr() (<AND> AndExpr())?  -- right-associative
   parseAndExpr() {
-    const first = this.parseComparativeExpr();
+    const start = this.peek();
+    let first = this.parseComparativeExpr();
     if (!this.check("AND")) return first;
+    first = this.condition(first, start, "and");
     const loc = this.loc();
     this.advance();
     return new AndOperator(first, this.parseAndExpr(), loc);
@@ -427,7 +460,7 @@ class Parser {
     const loc = this.loc();
     this.advance(); // IF
     this.expect("LPAREN");
-    const test = this.parseExpr();
+    const test = this.parseCondition("if");
     this.expect("RPAREN");
     const thenLets = this.parseLetsAndDefsLetsOnly();
     const then = this.parseExpr();
@@ -459,7 +492,7 @@ class Parser {
       if (this.check("IF")) {
         this.advance();
         this.expect("LPAREN");
-        ifExpr = this.parseExpr();
+        ifExpr = this.parseCondition("filter");
         this.expect("RPAREN");
       }
       this.expect("RBRACKET");
@@ -502,7 +535,7 @@ class Parser {
     if (this.check("IF")) {
       this.advance();
       this.expect("LPAREN");
-      ifExpr = this.parseExpr();
+      ifExpr = this.parseCondition("filter");
       this.expect("RPAREN");
     }
     this.expect("RCURLY");
@@ -522,7 +555,7 @@ class Parser {
     } else if (!this.check("RCURLY")) {
       for (;;) {
         const pairLoc = this.loc();
-        const key = this.parseExpr();
+        const key = this.parseExprPlain(); // not a coverage position: the key must stay a plain literal
         this.expect("COLON");
         const value = this.parseExpr();
         pairs.push(new PairExpression(key, value, pairLoc));
@@ -599,11 +632,11 @@ class Parser {
 
 export function compile(source, sourceName, options = {}) {
   // Java's Parser.withObjectFilter(String): a string objectFilter is a JSLT expression that returns true for values to keep
-  const { objectFilter, ...rest } = options;
+  const { objectFilter, coverageListener, ...rest } = options;
   const filter = typeof objectFilter === "string"
     ? new JsltJsonFilter(compile(objectFilter, "objectFilter", rest))
     : objectFilter;
-  const ctx = ParseContext.root(sourceName, { ...rest, objectFilter: filter });
+  const ctx = ParseContext.root(sourceName, { ...rest, objectFilter: filter, coverageListener });
   const tokens = new Lexer(source).tokenize();
   const expr = new Parser(tokens, ctx).parseFile(false);
   expr.setGlobalModules(ctx.getFiles());

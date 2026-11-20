@@ -149,6 +149,8 @@ const publicApi = `  compile: __index.compile,
   DefaultJsonFilter: __index.DefaultJsonFilter,
   TrueJsonFilter: __index.TrueJsonFilter,
   JsltJsonFilter: __index.JsltJsonFilter,
+  Coverage: __index.Coverage,
+  CoveragePoint: __index.CoveragePoint,
   extensions: __extensions.extensions,
 `;
 

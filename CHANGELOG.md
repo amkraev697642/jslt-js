@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.0
+
+- Code coverage support added: `compile(..., { coverageListener: new Coverage() })`, then `report()`, `getSummary()`, `getUncovered()`, `getImports()` or `toJson()`. `Coverage` and `CoveragePoint` are exported. Listeners may also implement `imported(parent, child)` to support nested includes. `toJson()` is a portable dump. `examples/coverage-ranges.jslt` and `examples/coverage-html.jslt` turn a dump into highlighted ranges and into linked HTML pages; they are plain JSLT, so they run on original java jstl library too.
+
 ## 0.4.0
 
 - Extension pack: added `distinct`, `minOf` and `maxOf` (array forms; stock `min`/`max` stay two-argument), with parity cases in `test/resources/function-parity.json`.

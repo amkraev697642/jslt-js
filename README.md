@@ -77,6 +77,7 @@ const expr = compile(source, "my-transform.jslt", {
 | `resolver` | `{ resolve(name): string }` | Loads imported modules by name |
 | `functions` | `Function[]` | Custom/extension functions to register |
 | `objectFilter` | `JsonFilter` or `string` | Which object values are kept in output objects. Default drops `null`, `{}` and `[]`. A string is a JSLT expression returning `true` for values to keep, as in Java's `Parser.withObjectFilter(String)` |
+| `coverageListener` | `Coverage` or listener | Reports which parts of the JSLT the applied inputs exercise, see [Code coverage](#code-coverage). Imported modules are covered too |
 
 #### Object key filter
 
@@ -91,6 +92,39 @@ compile(source, name, { objectFilter: ". != null" });            // drop only nu
 ```
 
 `DefaultJsonFilter`, `TrueJsonFilter`, `JsltJsonFilter` (wraps a compiled expression) and the `JsonFilter` base class are exported.
+
+#### Code coverage
+
+Compile with a `Coverage` listener to find out which parts of a JSLT file a set of inputs exercises:
+
+```js
+import { compile, readTree, Coverage } from "jslt-js";
+
+const coverage = new Coverage();
+const expr = compile(text, "order.jslt", { coverageListener: coverage });
+expr.applyInput(readTree('{ "key": "value1" }'));
+console.log(coverage.report());
+// order.jslt: positions 4/5 (80%), branches 1/2 (50%)
+//   2:21 if=false
+//   2:60 LiteralExpression
+```
+
+`getBranchCoverage()`, `getPositionCoverage()`, `getUncovered()` and `getPoints()` give the same as numbers and `CoveragePoint`s, `getSummary()` one line, and `reset()` starts measuring again. A point is an expression position, or the `true`/`false` outcome of an `if` test, a `for` filter, or the left side of `and`/`or`. Use one `Coverage` for all expressions of a run and compile them before applying any. Without a listener, expressions are not instrumented.
+
+Coverage is abstract and portable by design. The library only defines the hook, which is any object with `declare(point) -> id` and `hit(id)`, and optionally `imported(parent, child)` once per `import` statement, plus a plain-data dump. It renders nothing itself:
+
+- `coverage.getImports()` maps each source to the paths it imports directly (as written in the `import` statement), and `report()` lists them under each source. The file you compile is the root and its name is the one you pass to `compile`; a module imported by several roots is one source and counts once.
+- `coverage.toJson(sources?)` returns the dump as a JSON string: `{ "sources": { name: text }, "imports": { name: [paths] }, "points": [{ "source", "line", "column", "endLine", "endColumn", "kind", "outcome", "hit" }] }`. Lines and columns are 1-based, the end is inclusive, and `outcome` is `true` or `false` for a condition and `null` for an expression. `sources` is optional and the text has to come from the caller, since the parser does not keep it. The Java library produces the same JSON.
+- Showing a dump is an example written in JSLT, which runs on this library and on the Java one, unchanged. [`examples/coverage-ranges.jslt`](examples/coverage-ranges.jslt) takes `{ source, text, points }` and returns `[{ from, to, cls, title }]`: the ranges of the text with `cov-hit` (ran), `cov-miss` (never ran) or `cov-part` (a condition that ran only one way), and a hover summary like "2 of 3 positions, 1 of 2 branch outcomes covered; missed 1:16 LiteralExpression". [`examples/coverage-html.jslt`](examples/coverage-html.jslt) takes a whole dump and returns `{ "<source>.html": page }`, one static page per source with nested colours and links between a root and its imports; the host writes the files or serves them. To see one, run `node examples/coverage-open.mjs`: it runs the demo program in [`examples/coverage-demo`](examples/coverage-demo) (a program, the module it imports and an input) with coverage, renders what it reached with those two files and opens the pages in the browser. `node examples/coverage-open.mjs program.jslt input.json ...` does the same for your own program and inputs (imports are read next to the program), and `node examples/coverage-open.mjs dump.json` renders a dump you already have (`--no-open` only prints the path of the page).
+
+```js
+import { compile, readTree, toJS } from "jslt-js";
+import { readFileSync } from "node:fs";
+
+const read = (name) => readFileSync(`examples/${name}`, "utf8");
+const render = compile(read("coverage-html.jslt"), "coverage-html.jslt", { resolver: { resolve: read } });
+const pages = toJS(render.applyInput(readTree(coverage.toJson({ "order.jslt": text }))));
+```
 
 ### `expr.applyInput(inputNode)`
 
@@ -203,7 +237,7 @@ vendored from [schibsted/jslt](https://github.com/schibsted/jslt) — see `test/
 `// Port of X.java` translation; "does it pass the upstream fixtures unchanged" is what defines parity with the Java engine, and
 that's re-verifiable against future upstream releases by re-syncing `test/resources/`.
 
-All upstream conformance fixtures pass with 0 skips. The YAML fixtures require `js-yaml` (devDependency).
+All upstream conformance fixtures pass with 0 skips, also with coverage on (`JSLT_COVERAGE=1 npm test`). The YAML fixtures require `js-yaml` (devDependency).
 
 ## Parity notes
 

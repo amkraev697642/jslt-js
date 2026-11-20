@@ -9,7 +9,7 @@ import { existsSync, readFileSync } from "fs";
 import { dirname, join } from "path";
 import { fileURLToPath } from "node:url";
 import { load as yamlLoad } from "js-yaml";
-import { compile } from "../src/index.js";
+import { compile, Coverage } from "../src/index.js";
 import { readTree, fromJS, toJS } from "../src/index.js";
 import { NullNode } from "../src/json/JsonNode.js";
 
@@ -58,7 +58,9 @@ function shouldSkip(_query) {
 function applyQuery(query, inputStr, variables, opts = {}) {
   // Jackson returns null for empty/whitespace-only input
   const input = (inputStr == null || inputStr.trim() === "") ? NullNode.instance : readTree(inputStr);
-  const expr = compile(query, "<conformance>", opts);
+  // JSLT_COVERAGE=1 runs every case instrumented, to check coverage never changes results
+  const coverageListener = process.env.JSLT_COVERAGE ? new Coverage() : undefined;
+  const expr = compile(query, "<conformance>", { coverageListener, ...opts });
   if (variables && Object.keys(variables).length > 0) {
     // Scope.makeScope expects a plain object (Object.keys iterates it)
     const vars = {};

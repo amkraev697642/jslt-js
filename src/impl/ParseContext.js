@@ -27,15 +27,18 @@ export class ParseContext {
     this.preparationContext = preparationContext;
     this.objectFilter = objectFilter;
     this.parent = undefined;
+    this.coverageListener = undefined; // undefined when not measuring
   }
 
   // Convenience matching Java's single-arg ParseContext(String source)
   // constructor, minus the classpath resolver (Node-only, deferred — see plan
   // §10). A resolver is only needed if the source actually contains imports.
-  static root(source, { resolver, functions = [], objectFilter = new DefaultJsonFilter() } = {}) {
+  static root(source, { resolver, functions = [], objectFilter = new DefaultJsonFilter(), coverageListener } = {}) {
     const namedModules = new Map();
     namedModules.set(EXPERIMENTAL_MODULE_URI, new ExperimentalModule());
-    return new ParseContext(functions, source, resolver, namedModules, [], new PreparationContext(), objectFilter);
+    const ctx = new ParseContext(functions, source, resolver, namedModules, [], new PreparationContext(), objectFilter);
+    ctx.coverageListener = coverageListener;
+    return ctx;
   }
 
   setParent(parent) { this.parent = parent; }
@@ -92,4 +95,5 @@ export class ParseContext {
   getFiles() { return this.files; }
   registerJsltFile(file) { this.files.push(file); }
   getObjectFilter() { return this.objectFilter; }
+  getCoverageListener() { return this.coverageListener; }
 }
