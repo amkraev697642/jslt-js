@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.1
+
+- Regular expressions accept Java inline flags at the start of the pattern: `(?i)`, `(?m)`, `(?s)` (and `u`, which JS implies), alone or combined, as in `test($s, "(?i)^passenger_[0-9]+$")`. They become `RegExp` flags; a flag group in the middle of a pattern, or `(?x)`, is still a syntax error.
+
 ## 0.5.0
 
 - Code coverage support added: `compile(..., { coverageListener: new Coverage() })`, then `report()`, `getSummary()`, `getUncovered()`, `getImports()` or `toJson()`. `Coverage` and `CoveragePoint` are exported. Listeners may also implement `imported(parent, child)` to support nested includes. `toJson()` is a portable dump. `examples/coverage-ranges.jslt` and `examples/coverage-html.jslt` turn a dump into highlighted ranges and into linked HTML pages; they are plain JSLT, so they run on original java jstl library too.

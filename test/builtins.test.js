@@ -272,3 +272,19 @@ test("MacroExpression calls fallback as a real macro (unevaluated args)", () => 
   ], loc);
   assert.equal(toJS(macroExpr.apply(undefined, undefined)), "found");
 });
+
+test("regexp: Java inline flags at the start of the pattern ((?i), (?is), (?i)(?m)) become RegExp flags", () => {
+  assert.equal(call("test", "PASSENGER_2", "(?i)^passenger_[0-9]+$"), true);
+  assert.equal(call("test", "PASSENGER_2", "^passenger_[0-9]+$"), false);
+  assert.equal(call("test", "a\nB", "(?is)a.b"), true);
+  assert.equal(call("test", "x\nABC", "(?i)(?m)^abc$"), true);
+  assert.equal(call("test", "ABC", "(?iu)abc"), true);
+  assert.deepEqual(call("capture", "Name: BOB", "(?i)name: (?<n>[a-z]+)"), { n: "BOB" });
+  assert.equal(call("replace", "Passenger_7", "(?i)^passenger_", "p"), "p7");
+  assert.deepEqual(call("split", "aXbxc", "(?i)x"), ["a", "b", "c"]);
+});
+
+test("regexp: a flag group that is not at the start, or a flag JS cannot do, is still a syntax error", () => {
+  assert.throws(() => call("test", "ab", "a(?i)b"), JsltException);
+  assert.throws(() => call("test", "ab", "(?x)a b"), JsltException);
+});

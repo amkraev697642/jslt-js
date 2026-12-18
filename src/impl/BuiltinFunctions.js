@@ -29,11 +29,21 @@ import { sha256 } from "./sha256.js";
 // fresh "g"-flagged RegExp from it instead of mutating the shared object.
 const regexpCache = new BoundedCache(1000);
 
+// Java takes inline flags such as (?i) at the start of a pattern, JS only as RegExp flags: the flags i, m and s map over, u (Unicode case folding) is implied by JS
+function toJsRegExp(regexp) {
+  let rest = regexp, flags = "", m;
+  while ((m = /^\(\?([imsu]+)\)/.exec(rest)) != null) {
+    for (const f of m[1].replace(/u/g, "")) if (!flags.includes(f)) flags += f;
+    rest = rest.slice(m[0].length);
+  }
+  return new RegExp(rest, flags);
+}
+
 export function getRegexp(regexp) {
   let p = regexpCache.get(regexp);
   if (p == null) {
     try {
-      p = new RegExp(regexp);
+      p = toJsRegExp(regexp);
     } catch (e) {
       throw new JsltException(`Syntax error in regular expression '${regexp}'`, e);
     }
